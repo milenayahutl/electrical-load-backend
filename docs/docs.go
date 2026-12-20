@@ -97,7 +97,7 @@ const docTemplate = `{
         },
         "/electricity_consumers": {
             "get": {
-                "description": "Получение опубликованных услуг с фильтрацией по мощности",
+                "description": "Получение опубликованных услуг с фильтрацией по мощности и пагинацией",
                 "produces": [
                     "application/json"
                 ],
@@ -117,20 +117,31 @@ const docTemplate = `{
                         "description": "Максимальная мощность, кВт",
                         "name": "max_power",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Количество карточек",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Смещение",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/ds.ElectricityConsumerResponse"
-                            }
+                            "$ref": "#/definitions/ds.ElectricityConsumersPageResponse"
                         }
                     },
                     "400": {
-                        "description": "Некорректный диапазон",
+                        "description": "Некорректные параметры",
                         "schema": {
                             "type": "string"
                         }
@@ -250,7 +261,7 @@ const docTemplate = `{
         },
         "/electricity_consumers/feed/{id}": {
             "get": {
-                "description": "Получение опубликованной услуги по ID или следующей услуги при next=true",
+                "description": "Получение случайной ленты из 100 уникальных приборов, сохранённых в Redis для текущей сессии. При id=0 или next=true возвращается очередной прибор. После исчерпания партии формируется новая.",
                 "produces": [
                     "application/json"
                 ],
@@ -261,14 +272,14 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "ID услуги",
+                        "description": "ID прибора или 0 для случайной ленты",
                         "name": "id",
                         "in": "path",
                         "required": true
                     },
                     {
                         "type": "boolean",
-                        "description": "Перейти к следующей услуге",
+                        "description": "Перейти к следующему прибору",
                         "name": "next",
                         "in": "query"
                     }
@@ -288,6 +299,12 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Услуга не найдена",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Ошибка сервера",
                         "schema": {
                             "type": "string"
                         }
@@ -561,6 +578,26 @@ const docTemplate = `{
                 },
                 "video": {
                     "type": "string"
+                }
+            }
+        },
+        "ds.ElectricityConsumersPageResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ds.ElectricityConsumerResponse"
+                    }
+                },
+                "has_more": {
+                    "type": "boolean"
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "offset": {
+                    "type": "integer"
                 }
             }
         },

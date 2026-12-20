@@ -42,6 +42,19 @@ definitions:
       video:
         type: string
     type: object
+  ds.ElectricityConsumersPageResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/ds.ElectricityConsumerResponse'
+        type: array
+      has_more:
+        type: boolean
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
   ds.LikeRequest:
     properties:
       value:
@@ -145,7 +158,7 @@ paths:
       - Аутентификация
   /electricity_consumers:
     get:
-      description: Получение опубликованных услуг с фильтрацией по мощности
+      description: Получение опубликованных услуг с фильтрацией по мощности и пагинацией
       parameters:
       - description: Минимальная мощность, кВт
         in: query
@@ -155,17 +168,25 @@ paths:
         in: query
         name: max_power
         type: number
+      - default: 20
+        description: Количество карточек
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Смещение
+        in: query
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/ds.ElectricityConsumerResponse'
-            type: array
+            $ref: '#/definitions/ds.ElectricityConsumersPageResponse'
         "400":
-          description: Некорректный диапазон
+          description: Некорректные параметры
           schema:
             type: string
         "500":
@@ -346,15 +367,16 @@ paths:
       - Услуги
   /electricity_consumers/feed/{id}:
     get:
-      description: Получение опубликованной услуги по ID или следующей услуги при
-        next=true
+      description: Получение случайной ленты из 100 уникальных приборов, сохранённых
+        в Redis для текущей сессии. При id=0 или next=true возвращается очередной
+        прибор. После исчерпания партии формируется новая.
       parameters:
-      - description: ID услуги
+      - description: ID прибора или 0 для случайной ленты
         in: path
         name: id
         required: true
         type: integer
-      - description: Перейти к следующей услуге
+      - description: Перейти к следующему прибору
         in: query
         name: next
         type: boolean
@@ -371,6 +393,10 @@ paths:
             type: string
         "404":
           description: Услуга не найдена
+          schema:
+            type: string
+        "500":
+          description: Ошибка сервера
           schema:
             type: string
       summary: Получение ленты

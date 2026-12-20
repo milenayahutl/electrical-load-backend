@@ -133,3 +133,10 @@ func ToUserResponse(user User) UserResponse {
 		Login: user.Login,
 	}
 }
+
+type ElectricityConsumersPageResponse struct {
+	Data    []ElectricityConsumerResponse `json:"data"`
+	HasMore bool                          `json:"has_more"`
+	Limit   int                           `json:"limit"`
+	Offset  int                           `json:"offset"`
+}

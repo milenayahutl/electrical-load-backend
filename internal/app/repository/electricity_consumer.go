@@ -58,10 +58,13 @@ func (r *Repository) GetDraftElectricityConsumer(
 }
 
 // поиск опубликованных услуг по мощности
+
 func (r *Repository) GetElectricityConsumersByPowerRange(
 	minPower float64,
 	maxPower float64,
-) ([]ds.ElectricityConsumer, error) {
+	limit int,
+	offset int,
+) ([]ds.ElectricityConsumer, bool, error) {
 
 	var electricityConsumers []ds.ElectricityConsumer
 
@@ -73,15 +76,24 @@ func (r *Repository) GetElectricityConsumersByPowerRange(
 			maxPower,
 			ds.StatusPublished,
 		).
-		Order("id ASC").
+		Order("power_kw ASC, id ASC").
+		Limit(limit + 1).
+		Offset(offset).
 		Find(&electricityConsumers).Error
 
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
-	return electricityConsumers, nil
+	hasMore := len(electricityConsumers) > limit
+
+	if hasMore {
+		electricityConsumers = electricityConsumers[:limit]
+	}
+
+	return electricityConsumers, hasMore, nil
 }
+
 
 // получение следующей опубликованной услуги
 func (r *Repository) GetNextElectricityConsumerID(
@@ -312,4 +324,25 @@ func (r *Repository) SetLike(
 	return fmt.Errorf(
 		"value должен быть равен 0 или 1",
 	)
+}
+
+// Получение случайных опубликованных приборов для ленты
+func (r *Repository) GetRandomElectricityConsumerIDs(
+	limit int,
+) ([]uint, error) {
+
+	var ids []uint
+
+	err := r.db.
+		Model(&ds.ElectricityConsumer{}).
+		Where("status = ?", ds.StatusPublished).
+		Order("RANDOM()").
+		Limit(limit).
+		Pluck("id", &ids).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return ids, nil
 }
